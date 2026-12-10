@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # BACKEND_DIR = Path(__file__).parent.parent.parent
 BACKEND_DIR = Path(__file__).parents[2]
-print("BACKEND_DIR", BACKEND_DIR)
+# print("BACKEND_DIR", BACKEND_DIR)
 
 class Settings(BaseSettings):
     GEMINI_API_KEY: str
@@ -18,4 +18,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-print(settings.LLM_MODEL)
+# print(settings.LLM_MODEL)

@@ -1,35 +1,18 @@
 
 from fastapi import APIRouter, Depends, HTTPException
+from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.schemas.chat import ChatRequest, ChatResponse, ConversationCreate
+from app.schemas.chat import ConversationCreate
 from app.services.gemini_service import gemini_service
 
 from app.db.dependencies import get_db
 from app.models.conversation import Conversation
-import app.models.message
 from app.models.message import Message
 from app.schemas.message import MessageCreate, MessageResponse
 
 router = APIRouter()
-
-@router.get("/health")
-def health():
-    return {"status": "healthy"}
-
-@router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
-    
-    # print terminal me ayega
-    # print("[DEBUG] Request object:", request)
-    # print("[DEBUG] Request type:", type(request))
-    # print("[DEBUG] Request dictionary:", request.model_dump())
-    # print("[DEBUG] User message:", request.message)
-    answer = gemini_service.generate(request.message)
-
-    # this response variable comes from chat/ChatResponse
-    return ChatResponse(response=answer)
 
 @router.get("/conversations")
 def get_conversations(db: Session = Depends(get_db)):
@@ -113,7 +96,7 @@ def create_message(
     conversation_id: int,
     request: MessageCreate,
     db: Session = Depends(get_db)
-    ) -> Message:
+    ) -> list[Message]:
 
     conversation = db.get(Conversation, conversation_id)
 
@@ -134,8 +117,44 @@ def create_message(
     db.commit()
     db.refresh(user_message)
 
+    # Retrieve previous conversation messages
+    statement = (
+        select(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.id != user_message.id
+        )
+        .order_by(Message.created_at, Message.id)
+    )
+
+    previous_messages = db.scalars(statement).all()
+
+    # Convert database messages into LangChain messages
+    history = []
+
+    for msg in previous_messages:
+        if msg.role == "user":
+            history.append(HumanMessage(content=msg.content))
+
+        elif msg.role == "assistant":
+            history.append(AIMessage(content=msg.content))
+
+    print("[DEBUG] Previous messages:", len(history))
+
     # Generate Gemini response
-    answer = gemini_service.generate(request.content)
+    try:
+        answer = gemini_service.generate(
+            prompt=request.content,
+            history=history
+        )
+
+    except Exception as error:
+        print("[ERROR] Gemini API failed:", repr(error))
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is temporarily unavailable. Please try again."
+        ) from error
     
     # 2. Save assistant message
     assistant_message = Message(

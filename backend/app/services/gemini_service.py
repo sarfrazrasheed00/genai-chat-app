@@ -1,5 +1,5 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage
 
 from app.core.config import settings
 
@@ -14,10 +14,18 @@ class GeminiService:
             timeout=60
         )
 
-    def generate(self, prompt: str) -> str:
-        response = self.llm.invoke([
-            HumanMessage(content=prompt)
-        ])
+    def generate(self, prompt: str, history: list[BaseMessage]) -> str:
+        
+        messages = list(history or [])
+
+        messages.append(HumanMessage(content=prompt))
+
+        response = self.llm.invoke(messages)
+        
+        # For individual message, now we are sending entire history to llm.
+        # response = self.llm.invoke([
+        #     HumanMessage(content=prompt)
+        # ])
 
         return response.text
 

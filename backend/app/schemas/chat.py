@@ -10,4 +10,5 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     response: str
 
-    
+class ConversationCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)    

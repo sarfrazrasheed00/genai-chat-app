@@ -1,5 +1,4 @@
 
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +9,8 @@ from app.services.gemini_service import gemini_service
 from app.db.dependencies import get_db
 from app.models.conversation import Conversation
 import app.models.message
+from app.models.message import Message
+from app.schemas.message import MessageCreate, MessageResponse
 
 router = APIRouter()
 
@@ -21,10 +22,10 @@ def health():
 def chat(request: ChatRequest):
     
     # print terminal me ayega
-    print("[DEBUG] Request object:", request)
-    print("[DEBUG] Request type:", type(request))
-    print("[DEBUG] Request dictionary:", request.model_dump())
-    print("[DEBUG] User message:", request.message)
+    # print("[DEBUG] Request object:", request)
+    # print("[DEBUG] Request type:", type(request))
+    # print("[DEBUG] Request dictionary:", request.model_dump())
+    # print("[DEBUG] User message:", request.message)
     answer = gemini_service.generate(request.message)
 
     # this response variable comes from chat/ChatResponse
@@ -32,7 +33,7 @@ def chat(request: ChatRequest):
 
 @router.get("/conversations")
 def get_conversations(db: Session = Depends(get_db)):
-    print("[DEBUG] 3. Endpoint executing")
+    # print("[DEBUG] 3. Endpoint executing")
 
     statement = select(Conversation).order_by(Conversation.id)
     conversations = db.scalars(statement).all()
@@ -102,3 +103,94 @@ def delete_conversation(
             status_code=404,
             detail="conversation not found"
         )    
+
+@router.post(
+    "/conversations/{conversation_id}/messages",
+    response_model=list[MessageResponse],
+    status_code=201    
+    )
+def create_message(
+    conversation_id: int,
+    request: MessageCreate,
+    db: Session = Depends(get_db)
+    ) -> Message:
+
+    conversation = db.get(Conversation, conversation_id)
+
+    if not conversation:
+        raise HTTPException(
+            status_code=404,
+            detail="conversation not found"
+        )
+
+    # 1. Save user message
+    user_message = Message(
+        conversation_id = conversation_id,
+        role="user",
+        content=request.content
+    )
+
+    db.add(user_message)
+    db.commit()
+    db.refresh(user_message)
+
+    # Generate Gemini response
+    answer = gemini_service.generate(request.content)
+    
+    # 2. Save assistant message
+    assistant_message = Message(
+        conversation_id = conversation_id,
+        role="assistant",
+        content=answer
+    )
+
+    db.add(assistant_message)
+    db.commit()
+    db.refresh(assistant_message)
+
+    return [user_message, assistant_message]
+
+@router.get(
+    "/conversations/{conversation_id}/messages",
+    response_model=list[MessageResponse]        
+    )
+def get_messages(
+    conversation_id: int,
+    db:Session = Depends(get_db)
+    ):
+    conversation = db.get(Conversation, conversation_id)
+
+    if not conversation:
+        raise HTTPException(
+            status_code=404,
+            detail="conversation not found"
+        )
+
+    # statement = (
+    #     select(Message)
+    #     .where(Message.conversation_id == conversation_id)
+    #     .order_by(Message.created_at, Message.id)         
+    #     )
+
+    statement = select(Message)
+    # print("[DEBUG 1] Basic SELECT: It means data will be retrieved from Message table.")
+    # print(statement)
+
+    statement = statement.where(
+        Message.conversation_id == conversation_id
+    )
+    # print("[DEBUG 2] After WHERE:")
+    # print(statement)
+
+    statement = statement.order_by(
+        Message.created_at,
+        Message.id
+    )
+    # print("[DEBUG 3] After ORDER BY:")
+    # print(statement)
+    
+    messages = db.scalars(statement).all()
+
+    return messages
+
+    

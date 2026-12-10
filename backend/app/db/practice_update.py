@@ -7,7 +7,7 @@ with SessionLocal() as session:
 
     if conversation:
 
-        print("[BEFORE]", conversation.title)
+        # print("[BEFORE]", conversation.title)
 
         # 2. Update title
         conversation.title = "My Updated AI Chat"
@@ -15,7 +15,7 @@ with SessionLocal() as session:
         # 3. Save changes
         session.commit()
 
-        print("[AFTER]", conversation.title)
+        # print("[AFTER]", conversation.title)
         
-    else:
-        print("[ERROR] Conversation not found")
+    # else:
+        # print("[ERROR] Conversation not found")

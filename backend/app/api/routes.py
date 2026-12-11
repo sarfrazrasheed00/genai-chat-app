@@ -11,6 +11,8 @@ from app.db.dependencies import get_db
 from app.models.conversation import Conversation
 from app.models.message import Message
 from app.schemas.message import MessageCreate, MessageResponse
+from app.core.config import settings
+from app.services.token_service import limit_history
 
 router = APIRouter()
 
@@ -141,11 +143,19 @@ def create_message(
 
     print("[DEBUG] Previous messages:", len(history))
 
+    limited_history = limit_history(
+    history=history,
+        max_tokens=settings.MAX_HISTORY_TOKENS
+    )
+
+    print("[DEBUG] Total History:", len(history))
+    print("[DEBUG] Limited History:", len(limited_history))
+
     # Generate Gemini response
     try:
         answer = gemini_service.generate(
             prompt=request.content,
-            history=history
+            history=limited_history
         )
 
     except Exception as error:

@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from 'react'
+
 type ChatInputProps = {
   message: string
   onMessageChange: (value: string) => void
@@ -9,16 +11,30 @@ function ChatInput({
   onMessageChange,
   onSend,
 }: ChatInputProps) {
+
+  function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      onSend()
+    }
+  }
+
   return (
     <div>
-      <input
-        type="text"
+      <textarea
         value={message}
         onChange={(e) => onMessageChange(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder="Ask anything..."
+        rows={2}
       />
 
-      <button onClick={onSend}>Send</button>
+      <button
+        onClick={onSend}
+        disabled={!message.trim()}
+      >
+        Send
+      </button>
     </div>
   )
 }

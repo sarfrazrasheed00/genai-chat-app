@@ -2,6 +2,9 @@ import { useState } from 'react'
 import ChatHeader from './components/ChatHeader'
 import ChatMessage from './components/ChatMessage'
 import ChatInput from './components/ChatInput'
+import ChatSidebar from './components/ChatSidebar'
+import WelcomeScreen from './components/WelcomeScreen'
+
 import './App.css'
 
 type Message = {
@@ -32,22 +35,13 @@ function App() {
   return (
     <div className="app-layout">
 
-      <aside className="sidebar">
-        <h2>GenAI Chat</h2>
-        <button>+ New Chat</button>
-
-        <nav className="conversation-list">
-          <p>Previous Conversations</p>
-          <div>Python Learning</div>
-          <div>React Development</div>
-          <div>AI Project Ideas</div>
-        </nav>
-      </aside>
+      <ChatSidebar />
 
       <main className="chat-container">
         <ChatHeader title="New Chat" model="Gemini" />
 
         <section className="chat-messages">
+          {messages.length === 0 && <WelcomeScreen />}
           {messages.map((chat) => (
             <ChatMessage
               key={chat.id}

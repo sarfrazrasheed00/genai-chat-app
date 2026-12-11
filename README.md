@@ -1,196 +1,188 @@
 # GenAI Chat App
 
-A FastAPI-based AI chatbot using Google Gemini, with PostgreSQL for conversation storage. The backend foundation is implemented; chat persistence and the frontend are planned.
+A full-stack AI chatbot learning project built with React, FastAPI, Google Gemini, and PostgreSQL. It supports multiple conversations, saved messages, and conversation-aware AI responses. The React interface is currently a static prototype; frontend API integration is next.
 
 ## Tech Stack
 
+- **Frontend:** React, TypeScript, Vite, CSS, ESLint
 - **Backend:** Python, FastAPI, Pydantic
-- **AI:** Google Gemini via LangChain
+- **AI:** Google Gemini via LangChain; Gemini token counting
 - **Database:** PostgreSQL, SQLAlchemy ORM, Alembic
-- **Frontend (planned):** Vue 3, TypeScript
 
 ## Project Structure
 
 ```text
-backend/
-├── app/
-│   ├── main.py                 # FastAPI application
-│   ├── api/routes.py           # Health and chat endpoints
-│   ├── core/config.py          # Environment configuration
-│   ├── schemas/chat.py         # Request/response schemas
-│   ├── services/gemini_service.py
-│   ├── db/
-│   │   ├── connection.py      # PostgreSQL engine
-│   │   ├── base.py            # SQLAlchemy declarative base
-│   │   └── session.py         # SessionLocal factory
-│   └── models/
-│       ├── conversation.py
-│       └── message.py
-├── migrations/                 # Alembic migration scripts
-├── alembic.ini                 # Generated during local setup
-├── requirements.txt
-└── .env                        # Local only; never commit
+genai-chat-app/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                  # FastAPI application and router registration
+│   │   ├── api/routes.py            # Conversation and message endpoints
+│   │   ├── core/config.py           # Environment settings
+│   │   ├── schemas/                 # Request/response validation
+│   │   ├── services/
+│   │   │   ├── gemini_service.py    # Gemini responses with chat history
+│   │   │   └── token_service.py     # Token counting and recent-history limit
+│   │   ├── db/
+│   │   │   ├── connection.py        # SQLAlchemy engine
+│   │   │   ├── base.py              # Declarative Base
+│   │   │   ├── session.py           # SessionLocal factory
+│   │   │   └── dependencies.py      # FastAPI database-session dependency
+│   │   └── models/
+│   │       ├── conversation.py
+│   │       └── message.py
+│   ├── migrations/                  # Alembic migrations
+│   ├── alembic.ini
+│   ├── requirements.txt
+│   └── .env                         # Local only; do not commit
+└── frontend/
+    ├── src/
+    │   ├── main.tsx                # React entry point
+    │   ├── App.tsx                 # Main layout and temporary local state
+    │   ├── App.css                 # Light-theme styling
+    │   ├── index.css               # Global styling
+    │   └── components/
+    │       ├── ChatHeader.tsx
+    │       ├── ChatSidebar.tsx
+    │       ├── ConversationList.tsx
+    │       ├── ChatMessage.tsx
+    │       ├── ChatInput.tsx
+    │       └── WelcomeScreen.tsx
+    └── package.json
 ```
 
-## Setup
+## Local Setup
 
-Run the following commands from the `backend` directory unless stated otherwise.
+### 1. Backend
 
-**1. Create and activate the virtual environment (one time):**
+From the project root, on Windows PowerShell:
 
 ```powershell
+cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-**2. Install dependencies:**
-
-```powershell
 python -m pip install -r requirements.txt
 ```
 
-For reference, the database packages were installed with:
-
-```powershell
-python -m pip install sqlalchemy "psycopg[binary]" alembic
-```
-
-**3. Create a local PostgreSQL database** named `genai_chat_db` using pgAdmin 4.
-
-**4. Configure `backend/.env`:**
+Create a local PostgreSQL database named `genai_chat_db` and configure `backend/.env`:
 
 ```dotenv
 GEMINI_API_KEY=your_api_key
 LLM_MODEL=gemini-3.5-flash-lite
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/genai_chat_db
+MAX_HISTORY_TOKENS=4000
 ```
 
-**5. Test the PostgreSQL connection:**
+Verify the connection and apply the existing migrations:
 
 ```powershell
 python -m app.db.connection
-```
-
-This runs `SELECT 1` through the SQLAlchemy engine. A successful test prints `PostgreSQL connected!`.
-
-## Database Models
-
-- `app/db/base.py` defines the SQLAlchemy `Base` class.
-- `Conversation` maps to `conversations` (`id`, `title`, `created_at`).
-- `Message` maps to `messages` (`id`, `conversation_id`, `role`, `content`, `created_at`).
-- One conversation has many messages; `messages.conversation_id` references `conversations.id`.
-- `app/db/connection.py` configures the database engine; `app/db/session.py` defines `SessionLocal` for ORM operations.
-
-## Alembic Migrations
-
-These are the steps used to create the database tables.
-
-**1. Initialize Alembic (one time per project):**
-
-```powershell
-python -m alembic init migrations
-```
-
-Creates `alembic.ini` and the `migrations/` directory. It does **not** create database tables. This step is already completed.
-
-**2. Configure `migrations/env.py` (one-time setup, update imports for new models):**
-
-```python
-from app.core.config import settings
-from app.db.base import Base
-import app.models.conversation
-import app.models.message
-
-config.set_main_option(
-    "sqlalchemy.url",
-    settings.DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1).replace("%", "%%")
-)
-target_metadata = Base.metadata
-```
-
-Alembic uses the imported models and `Base.metadata` to detect schema changes. Import any newly added models here (or through a centralized model import).
-
-**3. Generate the initial migration:**
-
-```powershell
-python -m alembic revision --autogenerate -m "create conversations and messages tables"
-```
-
-Compares registered SQLAlchemy models with the current database schema and generates a migration file. The text after `-m` is **only a description**; it does not determine table names.
-
-Generated file: `migrations/versions/65ebf479ddbf_create_conversations_and_messages_tables.py`.
-
-**4. Review the generated migration, then apply it:**
-
-```powershell
 python -m alembic upgrade head
 ```
 
-Runs pending migrations. The initial migration creates `conversations` and `messages`; Alembic also tracks the applied revision in `alembic_version`.
-
-**For future model/schema changes, use only these two commands:**
-
-```powershell
-python -m alembic revision --autogenerate -m "describe schema change"
-# Review the generated migration file first.
-python -m alembic upgrade head
-```
-
-Other useful commands:
-
-```powershell
-python -m alembic current   # Show the database's current revision
-python -m alembic history   # Show available migrations
-```
-
-Do not rerun `alembic init migrations` for each new table. Running `upgrade head` alone does not generate a migration for newly edited models.
-
-## SQLAlchemy Session
-
-`app/db/session.py` defines the `SessionLocal` session factory:
-
-```python
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-```
-
-Session creation was verified using:
-
-```powershell
-python -c "from app.db.session import SessionLocal; session = SessionLocal(); print(type(session)); session.close()"
-```
-
-This checks that a Session object can be created; it does not insert a database record.
-
-## Run and Test the API
+Start the API:
 
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- `GET /api/v1/health` — API health check
-- `POST /api/v1/chat` — Send a message to Gemini
+Swagger UI: http://127.0.0.1:8000/docs
 
-Example chat request:
+### 2. Frontend
 
-```json
-{"message": "Hello!"}
+In another terminal, from the project root:
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-The endpoint currently returns a generated response but does **not** save messages to PostgreSQL.
+Open the local URL printed by Vite (typically http://localhost:5173/).
 
-## Development Status
+## API Endpoints
 
-- [x] FastAPI and Gemini integration
-- [x] PostgreSQL connection tested
-- [x] SQLAlchemy `Conversation` and `Message` models
-- [x] Alembic initial migration generated and applied
-- [x] SQLAlchemy session factory created and tested
-- [ ] Insert and query conversations using sessions
-- [ ] CRUD endpoints and persisted chat history
-- [ ] Conversation-aware AI context and streaming
-- [ ] Vue frontend and authentication
+All endpoints use the `/api/v1` prefix.
 
-## Updating This README
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/conversations` | List conversations |
+| POST | `/conversations` | Create conversation from `{ "title": "..." }` |
+| GET | `/conversations/{conversation_id}` | Get conversation by ID |
+| PUT | `/conversations/{conversation_id}` | Update conversation title |
+| DELETE | `/conversations/{conversation_id}` | Delete conversation and associated messages |
+| GET | `/conversations/{conversation_id}/messages` | Get conversation message history |
+| POST | `/conversations/{conversation_id}/messages` | Save user message, generate Gemini reply, save assistant message |
 
-When adding a new database feature, document: **model change → migration command → generated migration → upgrade command → verification**. Keep this file updated alongside the code.
+Example POST message body:
+
+```json
+{"content": "What is Python?"}
+```
+
+The message endpoint returns both saved messages. The earlier standalone `/health` and `/chat` endpoints have been removed.
+
+## Database and Migrations
+
+`Conversation` maps to `conversations` (`id`, `title`, `created_at`). `Message` maps to `messages` (`id`, `conversation_id`, `role`, `content`, `created_at`). One conversation has many messages, and deleting the conversation cascades to its messages through the ORM relationship.
+
+The initial Alembic setup was performed once:
+
+```powershell
+python -m alembic init migrations
+```
+
+Alembic's `migrations/env.py` imports the SQLAlchemy models and sets `target_metadata = Base.metadata`. The initial migration was generated and applied using:
+
+```powershell
+python -m alembic revision --autogenerate -m "create conversations and messages tables"
+python -m alembic upgrade head
+```
+
+Initial migration: `migrations/versions/65ebf479ddbf_create_conversations_and_messages_tables.py`. The message after `-m` is a description, not a list of tables to create.
+
+**For future database schema changes:**
+
+1. Update or add SQLAlchemy models; ensure new models are imported into Alembic metadata.
+2. Generate and review a migration:
+
+   ```powershell
+   python -m alembic revision --autogenerate -m "describe schema change"
+   ```
+
+3. Apply pending migrations:
+
+   ```powershell
+   python -m alembic upgrade head
+   ```
+
+Useful inspection commands:
+
+```powershell
+python -m alembic current
+python -m alembic history
+```
+
+Do **not** rerun `alembic init` on an already configured project. On another computer, clone/pull the code and run `alembic upgrade head` to apply existing schema migrations. Local database records are **not** synchronized by Git; use a database backup/restore if the same records are required.
+
+## Conversation Memory
+
+- User and assistant messages are stored in PostgreSQL.
+- Previous messages from the current conversation are loaded in chronological order and converted to LangChain `HumanMessage` / `AIMessage` objects.
+- `MAX_HISTORY_TOKENS` controls a recent-history selection budget. Current implementation counts individual message contents with Gemini's token-count API; it is **not** a strict limit on the model's entire input.
+- The current user message is appended separately before the Gemini call.
+- If Gemini fails, the already committed user message remains saved; the endpoint returns a service error.
+
+## Current Progress
+
+- [x] FastAPI, Gemini, PostgreSQL, SQLAlchemy, and Alembic setup
+- [x] Conversation CRUD endpoints
+- [x] Message persistence and conversation-specific history
+- [x] Initial token-aware recent-history selection
+- [x] React + TypeScript + Vite setup
+- [x] Static light-theme chat UI and reusable components
+- [ ] Connect React UI to FastAPI APIs
+- [ ] Conversation selection and new-chat state
+- [ ] Summarization / advanced history optimization
+- [ ] Authentication, final testing, and deployment
+
+> This is a learning project. The React interface currently uses temporary in-memory messages and dummy conversations; the backend database is functional separately.

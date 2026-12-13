@@ -20,7 +20,7 @@ router = APIRouter()
 def get_conversations(db: Session = Depends(get_db)):
     # print("[DEBUG] 3. Endpoint executing")
 
-    statement = select(Conversation).order_by(Conversation.id)
+    statement = select(Conversation).order_by(Conversation.created_at.desc(), Conversation.id.desc())
     conversations = db.scalars(statement).all()
 
     return conversations

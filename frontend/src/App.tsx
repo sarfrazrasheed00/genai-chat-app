@@ -6,7 +6,7 @@ import ChatSidebar from './components/ChatSidebar'
 import WelcomeScreen from './components/WelcomeScreen'
 
 import './App.css'
-import { getConversations } from './services/api'
+import { getConversations, createConversation } from './services/api'
 
 type Message = {
   id: number
@@ -40,11 +40,18 @@ function App() {
     setMessage('')
   }
 
-  function startNewChat() {
+async function startNewChat() {
+  try {
+    const newConversation = await createConversation('New Chat')
+
+    setConversations((prev) => [newConversation, ...prev])
+    setActiveId(newConversation.id)
     setMessages([])
     setMessage('')
-    setActiveId(null)
+  } catch (error) {
+    console.error('Failed to create conversation:', error)
   }
+}
 
   function selectConversation(id: number) {
     setActiveId(id)

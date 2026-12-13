@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ChatHeader from './components/ChatHeader'
 import ChatMessage from './components/ChatMessage'
 import ChatInput from './components/ChatInput'
@@ -6,6 +6,7 @@ import ChatSidebar from './components/ChatSidebar'
 import WelcomeScreen from './components/WelcomeScreen'
 
 import './App.css'
+import { getConversations } from './services/api'
 
 type Message = {
   id: number
@@ -13,10 +14,16 @@ type Message = {
   content: string
 }
 
+type Conversation = {
+  id: number
+  title: string
+}
+
 function App() {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [activeId, setActiveId] = useState<number | null>(1)
+  const [conversations, setConversations] = useState<Conversation[]>([])
 
   function sendMessage() {
     if (!message.trim()) return
@@ -45,6 +52,19 @@ function App() {
     setMessage('')
   }
 
+  useEffect(() => {
+    async function loadConversations() {
+      try {
+        const data = await getConversations()
+        setConversations(data)
+      } catch (error) {
+        console.error('Failed to load conversations:', error)
+      }
+    }
+
+    loadConversations()
+  }, [])
+
   return (
     <div className="app-layout">
 
@@ -52,6 +72,7 @@ function App() {
         onNewChat={startNewChat}
         activeId={activeId}
         onSelectConversation={selectConversation}
+        conversations={conversations}
       />
 
       <main className="chat-container">

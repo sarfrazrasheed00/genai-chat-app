@@ -3,18 +3,14 @@ type Conversation = {
   title: string
 }
 
-const conversations: Conversation[] = [
-  { id: 1, title: 'Python Learning' },
-  { id: 2, title: 'React Development' },
-  { id: 3, title: 'AI Project Ideas' },
-]
-
 type ConversationListProps = {
+  conversations: Conversation[]
   activeId: number | null
   onSelectConversation: (id: number) => void
 }
 
 function ConversationList({
+  conversations,
   activeId,
   onSelectConversation,
 }: ConversationListProps) {

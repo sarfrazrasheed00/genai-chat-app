@@ -4,12 +4,18 @@ type ChatSidebarProps = {
   onNewChat: () => void
   activeId: number | null
   onSelectConversation: (id: number) => void
+  conversations: {
+    id: number
+    title: string
+  }[]
 }
+
 
 function ChatSidebar({
   onNewChat,
   activeId,
   onSelectConversation,
+  conversations,
 }: ChatSidebarProps) {
   return (
     <aside className="sidebar">
@@ -25,6 +31,7 @@ function ChatSidebar({
       </div>
 
       <ConversationList
+        conversations={conversations}
         activeId={activeId}
         onSelectConversation={onSelectConversation}
       />

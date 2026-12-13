@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 
 type ChatInputProps = {
   message: string
@@ -12,6 +12,17 @@ function ChatInput({
   onSend,
 }: ChatInputProps) {
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    const textarea = textareaRef.current
+
+    if (textarea) {
+      textarea.style.height = 'auto'
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`
+    }
+  }, [message])
+
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -22,11 +33,12 @@ function ChatInput({
   return (
     <div>
       <textarea
+        ref={textareaRef}
         value={message}
         onChange={(e) => onMessageChange(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Ask anything..."
-        rows={2}
+        rows={1}
       />
 
       <button

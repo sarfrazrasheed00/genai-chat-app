@@ -59,3 +59,25 @@ export async function sendChatMessage(
 
   return response.json()
 }
+
+export async function updateConversation(
+  conversationId: number,
+  title: string
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/conversations/${conversationId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to update conversation')
+  }
+
+  return response.json()
+}

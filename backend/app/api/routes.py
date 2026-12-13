@@ -177,6 +177,27 @@ def create_message(
     db.commit()
     db.refresh(assistant_message)
 
+    print("[DEBUG] Conversation title:", repr(conversation.title))
+    print("[DEBUG] Previous messages:", len(previous_messages))
+
+    if conversation.title == "New Chat" and len(previous_messages) == 0:
+        try:
+            print("[DEBUG] Generating AI title...")
+
+            generated_title = gemini_service.generate_title(
+                request.content
+            )
+
+            print("[DEBUG] Generated title:", generated_title)
+
+            conversation.title = generated_title
+            db.commit()
+
+            print("[DEBUG] Title saved successfully")
+
+        except Exception as error:
+            print("[ERROR] Title generation failed:", repr(error))
+
     return [user_message, assistant_message]
 
 @router.get(

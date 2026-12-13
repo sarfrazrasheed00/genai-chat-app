@@ -29,5 +29,25 @@ class GeminiService:
 
         return response.text
 
+    def generate_title(self, message: str) -> str:
+        prompt = f"""
+        Generate a short, meaningful title for this conversation.
+
+        Rules:
+        - Summarize the user's main topic.
+        - Maximum 6 words.
+        - No quotation marks.
+        - No markdown.
+        - Return only the title.
+        - Use the same language as the user.
+
+        User message:
+        {message}
+        """
+
+        title = self.generate(prompt=prompt, history=[])
+
+        return title.strip().strip('"').strip("'")
+
 
 gemini_service = GeminiService()

@@ -26,10 +26,15 @@ type Conversation = {
 function App() {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
-  const [activeId, setActiveId] = useState<number | null>(1)
+  const [activeId, setActiveId] = useState<number | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [loadingConversationId, setLoadingConversationId] =
+    useState<number | null>(null)
+
+  const isLoading = loadingConversationId !== null
   const messagesContainerRef = useRef<HTMLElement | null>(null)
+  const activeConversationRef = useRef<number | null>(activeId)
+  const selectionRequestRef = useRef(0)
 
   async function sendMessage() {
     const text = message.trim()
@@ -46,15 +51,17 @@ function App() {
 
     setMessages((prev) => [...prev, temporaryMessage])
     setMessage('')
-    setIsLoading(true)
+    setLoadingConversationId(conversationId)
 
     try {
       const data: Message[] = await sendChatMessage(conversationId, text)
 
-      setMessages((prev) => [
-        ...prev.filter((msg) => msg.id !== temporaryMessage.id),
-        ...data,
-      ])
+      if (activeConversationRef.current === conversationId) {
+        setMessages((prev) => [
+          ...prev.filter((msg) => msg.id !== temporaryMessage.id),
+          ...data,
+        ])
+      }
 
       // Backend se AI-generated title ke saath conversations reload
       try {
@@ -67,21 +74,25 @@ function App() {
     } catch (error) {
       console.error('Failed to send message:', error)
 
-      setMessages((prev) =>
-        prev.filter((msg) => msg.id !== temporaryMessage.id)
-      )
+      if (activeConversationRef.current === conversationId) {
+        setMessages((prev) =>
+          prev.filter((msg) => msg.id !== temporaryMessage.id)
+        )
 
-      setMessage(text)
+        setMessage(text)
+      }
     } finally {
-      setIsLoading(false)
+      setLoadingConversationId(null)
     }
   }
 
 async function startNewChat() {
+  selectionRequestRef.current += 1
   try {
     const newConversation = await createConversation('New Chat')
 
     setConversations((prev) => [newConversation, ...prev])
+    activeConversationRef.current = newConversation.id
     setActiveId(newConversation.id)
     setMessages([])
     setMessage('')
@@ -91,13 +102,22 @@ async function startNewChat() {
 }
 
   async function selectConversation(id: number) {
+    const requestId = ++selectionRequestRef.current
+
+    activeConversationRef.current = id
     setActiveId(id)
     setMessages([])
     setMessage('')
 
     try {
-      const data = await getMessages(id)
-      setMessages(data)
+      const data: Message[] = await getMessages(id)
+
+      if (
+        requestId === selectionRequestRef.current &&
+        activeConversationRef.current === id
+      ) {
+        setMessages(data)
+      }
     } catch (error) {
       console.error('Failed to load messages:', error)
     }
@@ -144,7 +164,9 @@ async function startNewChat() {
         />
 
         <section className="chat-messages" ref={messagesContainerRef}>
-          {messages.length === 0 && <WelcomeScreen />}
+          {messages.length === 0 && loadingConversationId !== activeId && (
+            <WelcomeScreen />
+          )}
           {messages.map((chat) => (
             <ChatMessage
               key={chat.id}
@@ -152,7 +174,7 @@ async function startNewChat() {
               content={chat.content}
             />
           ))}
-          {isLoading && (
+          {loadingConversationId === activeId && (
             <div className="chat-message assistant">
               <strong>Gemini:</strong>
               <p className="typing-indicator">

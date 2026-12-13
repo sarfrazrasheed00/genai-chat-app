@@ -37,3 +37,25 @@ export async function getMessages(conversationId: number) {
 
   return response.json()
 }
+
+export async function sendChatMessage(
+  conversationId: number,
+  message: string
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/conversations/${conversationId}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ content: message }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to send message')
+  }
+
+  return response.json()
+}

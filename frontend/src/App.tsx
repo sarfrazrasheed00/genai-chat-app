@@ -10,8 +10,8 @@ import {
   getConversations,
   createConversation,
   getMessages,
+  sendChatMessage,
 } from './services/api'
-
 type Message = {
   id: number
   role: 'user' | 'assistant'
@@ -29,19 +29,21 @@ function App() {
   const [activeId, setActiveId] = useState<number | null>(1)
   const [conversations, setConversations] = useState<Conversation[]>([])
 
-  function sendMessage() {
-    if (!message.trim()) return
+  async function sendMessage() {
+    const text = message.trim()
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        role: 'user',
-        content: message.trim(),
-      },
-    ])
+    if (!text || activeId === null) return
 
     setMessage('')
+
+    try {
+      const data = await sendChatMessage(activeId, text)
+
+      setMessages((prev) => [...prev, ...data])
+    } catch (error) {
+      console.error('Failed to send message:', error)
+      setMessage(text)
+    }
   }
 
 async function startNewChat() {

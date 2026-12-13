@@ -1,14 +1,33 @@
 import ConversationList from './ConversationList'
 
-function ChatSidebar() {
+type ChatSidebarProps = {
+  onNewChat: () => void
+  activeId: number | null
+  onSelectConversation: (id: number) => void
+}
+
+function ChatSidebar({
+  onNewChat,
+  activeId,
+  onSelectConversation,
+}: ChatSidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
         <h2>GenAI Chat</h2>
-        <button className="new-chat-btn">+ New Chat</button>
+
+        <button
+          className="new-chat-btn"
+          onClick={onNewChat}
+        >
+          + New Chat
+        </button>
       </div>
 
-      <ConversationList />
+      <ConversationList
+        activeId={activeId}
+        onSelectConversation={onSelectConversation}
+      />
 
       <div className="sidebar-footer">
         <span>GenAI Chat App</span>

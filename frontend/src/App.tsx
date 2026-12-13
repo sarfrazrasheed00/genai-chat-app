@@ -16,6 +16,7 @@ type Message = {
 function App() {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
+  const [activeId, setActiveId] = useState<number | null>(1)
 
   function sendMessage() {
     if (!message.trim()) return
@@ -32,10 +33,26 @@ function App() {
     setMessage('')
   }
 
+  function startNewChat() {
+    setMessages([])
+    setMessage('')
+    setActiveId(null)
+  }
+
+  function selectConversation(id: number) {
+    setActiveId(id)
+    setMessages([])
+    setMessage('')
+  }
+
   return (
     <div className="app-layout">
 
-      <ChatSidebar />
+      <ChatSidebar
+        onNewChat={startNewChat}
+        activeId={activeId}
+        onSelectConversation={selectConversation}
+      />
 
       <main className="chat-container">
         <ChatHeader title="New Chat" model="Gemini" />

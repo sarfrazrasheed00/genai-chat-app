@@ -9,7 +9,16 @@ const conversations: Conversation[] = [
   { id: 3, title: 'AI Project Ideas' },
 ]
 
-function ConversationList() {
+type ConversationListProps = {
+  activeId: number | null
+  onSelectConversation: (id: number) => void
+}
+
+function ConversationList({
+  activeId,
+  onSelectConversation,
+}: ConversationListProps) {
+
   return (
     <nav className="conversation-list">
       <p>Recent Chats</p>
@@ -24,8 +33,9 @@ function ConversationList() {
           <div
             key={conversation.id}
             className={`conversation-item ${
-              conversation.id === 1 ? 'active' : ''
+              activeId === conversation.id ? 'active' : ''
             }`}
+            onClick={() => onSelectConversation(conversation.id)}
           >
             {conversation.title}
           </div>

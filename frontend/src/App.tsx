@@ -6,7 +6,11 @@ import ChatSidebar from './components/ChatSidebar'
 import WelcomeScreen from './components/WelcomeScreen'
 
 import './App.css'
-import { getConversations, createConversation } from './services/api'
+import {
+  getConversations,
+  createConversation,
+  getMessages,
+} from './services/api'
 
 type Message = {
   id: number
@@ -53,10 +57,17 @@ async function startNewChat() {
   }
 }
 
-  function selectConversation(id: number) {
+  async function selectConversation(id: number) {
     setActiveId(id)
     setMessages([])
     setMessage('')
+
+    try {
+      const data = await getMessages(id)
+      setMessages(data)
+    } catch (error) {
+      console.error('Failed to load messages:', error)
+    }
   }
 
   useEffect(() => {

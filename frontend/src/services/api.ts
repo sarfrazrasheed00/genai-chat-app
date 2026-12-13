@@ -25,3 +25,15 @@ export async function createConversation(title: string) {
 
   return response.json()
 }
+
+export async function getMessages(conversationId: number) {
+  const response = await fetch(
+    `${API_BASE_URL}/conversations/${conversationId}/messages`
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch messages')
+  }
+
+  return response.json()
+}

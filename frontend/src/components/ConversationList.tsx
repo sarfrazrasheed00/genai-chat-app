@@ -12,6 +12,7 @@ type ConversationListProps = {
   activeId: number | null
   onSelectConversation: (id: number) => void
   onRenameConversation: (id: number, title: string) => Promise<void>
+  onDeleteConversation: (id: number) => Promise<void>
 }
 
 function ConversationList({
@@ -19,6 +20,7 @@ function ConversationList({
   activeId,
   onSelectConversation,
   onRenameConversation,
+  onDeleteConversation
 }: ConversationListProps) {
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -196,7 +198,22 @@ function ConversationList({
                   type="button"
                   role="menuitem"
                   className="delete-option"
-                  onClick={() => setOpenMenuId(null)}
+                  onClick={async () => {
+                    setOpenMenuId(null)
+
+                    const confirmed = window.confirm(
+                      `Delete "${conversation.title}"?\n\nThis conversation and its messages will be permanently deleted.`
+                    )
+
+                    if (!confirmed) return
+
+                    try {
+                      await onDeleteConversation(conversation.id)
+                    } catch (error) {
+                      console.error('Failed to delete conversation:', error)
+                      window.alert('Could not delete conversation. Please try again.')
+                    }
+                  }}
                 >
                   Delete
                 </button>

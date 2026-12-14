@@ -5,6 +5,7 @@ type ChatSidebarProps = {
   activeId: number | null
   onSelectConversation: (id: number) => void
   onRenameConversation: (id: number, title: string) => Promise<void>
+  onDeleteConversation: (id: number) => Promise<void>
   conversations: {
     id: number
     title: string
@@ -17,6 +18,7 @@ function ChatSidebar({
   activeId,
   onSelectConversation,
   onRenameConversation,
+  onDeleteConversation,
   conversations,
 }: ChatSidebarProps) {
   return (
@@ -37,6 +39,7 @@ function ChatSidebar({
         activeId={activeId}
         onSelectConversation={onSelectConversation}
         onRenameConversation={onRenameConversation}
+        onDeleteConversation={onDeleteConversation}
       />
 
       <div className="sidebar-footer">

@@ -12,6 +12,7 @@ import {
   getMessages,
   sendChatMessage,
   updateConversation,
+  deleteConversation,
 } from './services/api'
 type Message = {
   id: number
@@ -136,6 +137,23 @@ async function startNewChat() {
     }
   }
 
+  async function handleDeleteConversation(id: number) {
+    await deleteConversation(id)
+
+    setConversations((prev) =>
+      prev.filter((conversation) => conversation.id !== id)
+    )
+
+    if (activeConversationRef.current === id) {
+      selectionRequestRef.current += 1
+      activeConversationRef.current = null
+
+      setActiveId(null)
+      setMessages([])
+      setMessage('')
+    }
+  }
+
   useEffect(() => {
     async function loadConversations() {
       try {
@@ -166,6 +184,7 @@ async function startNewChat() {
         onSelectConversation={selectConversation}
         conversations={conversations}
         onRenameConversation={renameConversation}
+        onDeleteConversation={handleDeleteConversation}
       />
 
       <main className="chat-container">

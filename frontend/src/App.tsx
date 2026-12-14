@@ -11,6 +11,7 @@ import {
   createConversation,
   getMessages,
   sendChatMessage,
+  updateConversation,
 } from './services/api'
 type Message = {
   id: number
@@ -101,6 +102,18 @@ async function startNewChat() {
   }
 }
 
+  async function renameConversation(id: number, title: string): Promise<void> {
+    const updatedConversation: Conversation = await updateConversation(id, title)
+
+    setConversations((prev) =>
+      prev.map((conversation) =>
+        conversation.id === id
+          ? { ...conversation, title: updatedConversation.title }
+          : conversation
+      )
+    )
+  }
+
   async function selectConversation(id: number) {
     const requestId = ++selectionRequestRef.current
 
@@ -152,6 +165,7 @@ async function startNewChat() {
         activeId={activeId}
         onSelectConversation={selectConversation}
         conversations={conversations}
+        onRenameConversation={renameConversation}
       />
 
       <main className="chat-container">

@@ -577,3 +577,43 @@ button {
 .conversation-item:has(.conversation-dropdown) .conversation-menu-btn {
   opacity: 1;
 }
+
+.conversation-rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #9ca3af;
+  border-radius: 5px;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+}
+
+.conversation-rename-input:focus {
+  border-color: #374151;
+}
+
+.conversation-save-btn {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 5px;
+  background: #202123;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.conversation-save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Show inline rename failure without changing other chat styles */
+.conversation-item:has(.conversation-rename-error) {
+  flex-wrap: wrap;
+}
+.conversation-rename-error {
+  width: 100%;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 400;
+}

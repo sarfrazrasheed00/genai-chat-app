@@ -37,13 +37,14 @@ function App() {
   const messagesContainerRef = useRef<HTMLElement | null>(null)
   const activeConversationRef = useRef<number | null>(activeId)
   const selectionRequestRef = useRef(0)
+  const sendingRef = useRef(false)
 
   async function sendMessage() {
     const text = message.trim()
 
-    if (!text || activeId === null || isLoading) return
+    if (!text || sendingRef.current) return
 
-    const conversationId = activeId
+    sendingRef.current = true
 
     const temporaryMessage: Message = {
       id: -Date.now(),
@@ -53,10 +54,32 @@ function App() {
 
     setMessages((prev) => [...prev, temporaryMessage])
     setMessage('')
-    setLoadingConversationId(conversationId)
+
+    let conversationId = activeId
 
     try {
-      const data: Message[] = await sendChatMessage(conversationId, text)
+      // Create conversation only when no chat is selected
+      if (conversationId === null) {
+        const newConversation = await createConversation('New Chat')
+
+        conversationId = newConversation.id
+
+        setConversations((prev) => [newConversation, ...prev])
+        activeConversationRef.current = conversationId
+        setActiveId(conversationId)
+      }
+
+      if (conversationId === null) {
+        throw new Error('Conversation ID is missing')
+      }
+
+      setLoadingConversationId(conversationId)
+
+      // Send message to Gemini
+      const data: Message[] = await sendChatMessage(
+        conversationId,
+        text
+      )
 
       if (activeConversationRef.current === conversationId) {
         setMessages((prev) => [
@@ -65,7 +88,7 @@ function App() {
         ])
       }
 
-      // Backend se AI-generated title ke saath conversations reload
+      // Refresh AI-generated conversation title
       try {
         const updatedConversations = await getConversations()
         setConversations(updatedConversations)
@@ -85,22 +108,17 @@ function App() {
       }
     } finally {
       setLoadingConversationId(null)
+      sendingRef.current = false
     }
   }
 
-async function startNewChat() {
+function startNewChat() {
   selectionRequestRef.current += 1
-  try {
-    const newConversation = await createConversation('New Chat')
+  activeConversationRef.current = null
 
-    setConversations((prev) => [newConversation, ...prev])
-    activeConversationRef.current = newConversation.id
-    setActiveId(newConversation.id)
-    setMessages([])
-    setMessage('')
-  } catch (error) {
-    console.error('Failed to create conversation:', error)
-  }
+  setActiveId(null)
+  setMessages([])
+  setMessage('')
 }
 
   async function renameConversation(id: number, title: string): Promise<void> {

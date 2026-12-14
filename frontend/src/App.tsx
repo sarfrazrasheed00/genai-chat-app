@@ -33,6 +33,8 @@ function App() {
   const [loadingConversationId, setLoadingConversationId] =
     useState<number | null>(null)
 
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
   const isLoading = loadingConversationId !== null
   const messagesContainerRef = useRef<HTMLElement | null>(null)
   const activeConversationRef = useRef<number | null>(activeId)
@@ -114,6 +116,9 @@ function App() {
         setConversations(updatedConversations)
       } catch (error) {
         console.error('Failed to refresh conversations:', error)
+        setErrorMessage(
+          'Unable to send your message. Please try again.'
+        )
       }
 
     } catch (error) {
@@ -172,6 +177,9 @@ function startNewChat() {
       }
     } catch (error) {
       console.error('Failed to load messages:', error)
+      setErrorMessage(
+        'Unable to load this conversation. Please try again.'
+      )
     }
   }
 
@@ -233,6 +241,20 @@ function startNewChat() {
           }
           model="Gemini"
         />
+
+        {errorMessage && (
+          <div className="api-error" role="alert">
+            <span>{errorMessage}</span>
+
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              aria-label="Dismiss error"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <section className="chat-messages" ref={messagesContainerRef}>
           {messages.length === 0 &&

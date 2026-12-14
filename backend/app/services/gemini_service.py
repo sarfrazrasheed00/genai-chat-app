@@ -29,6 +29,17 @@ class GeminiService:
 
         return response.text
 
+
+    
+    def stream_generate(self, prompt: str, history: list[BaseMessage]):
+        messages = list(history or [])
+        messages.append(HumanMessage(content=prompt))
+
+        for chunk in self.llm.stream(messages):
+            if chunk.text:
+                yield chunk.text
+
+
     def generate_title(self, message: str) -> str:
         prompt = f"""
         Generate a short, meaningful title for this conversation.

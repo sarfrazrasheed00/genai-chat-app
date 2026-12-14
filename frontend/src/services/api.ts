@@ -94,3 +94,46 @@ export async function deleteConversation(conversationId: number) {
     throw new Error('Failed to delete conversation')
   }
 }
+
+export async function streamChatMessage(
+  conversationId: number,
+  message: string,
+  onChunk: (text: string) => void
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/conversations/${conversationId}/messages/stream`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ content: message }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to stream message')
+  }
+
+  if (!response.body) {
+    throw new Error('Streaming is not supported')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+
+  while (true) {
+    const { done, value } = await reader.read()
+
+    if (done) break
+
+    const text = decoder.decode(value, { stream: true })
+
+    if (text) {
+      onChunk(text)
+    }
+  }
+
+  const remaining = decoder.decode()
+  if (remaining) onChunk(remaining)
+}

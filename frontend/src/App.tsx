@@ -10,7 +10,7 @@ import {
   getConversations,
   createConversation,
   getMessages,
-  sendChatMessage,
+  streamChatMessage,
   updateConversation,
   deleteConversation,
 } from './services/api'
@@ -76,18 +76,38 @@ function App() {
       setLoadingConversationId(conversationId)
 
       // Send message to Gemini
-      const data: Message[] = await sendChatMessage(
-        conversationId,
-        text
-      )
+      const assistantId = -(Date.now() + 1)
 
-      if (activeConversationRef.current === conversationId) {
-        setMessages((prev) => [
-          ...prev.filter((msg) => msg.id !== temporaryMessage.id),
-          ...data,
-        ])
+      const streamingMessage: Message = {
+        id: assistantId,
+        role: 'assistant',
+        content: '',
       }
 
+      // Gemini ka empty response bubble create karo
+      if (activeConversationRef.current === conversationId) {
+        setMessages((prev) => [...prev, streamingMessage])
+      }
+
+      // Har chunk par assistant ka content update hoga
+      await streamChatMessage(conversationId, text, (chunk) => {
+        if (activeConversationRef.current !== conversationId) return
+
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === assistantId
+              ? { ...msg, content: msg.content + chunk }
+              : msg
+          )
+        )
+      })
+
+      // Streaming complete hone ke baad database ke saved
+      // message IDs aur final content reload karo
+      if (activeConversationRef.current === conversationId) {
+        const savedMessages: Message[] = await getMessages(conversationId)
+        setMessages(savedMessages)
+      }
       // Refresh AI-generated conversation title
       try {
         const updatedConversations = await getConversations()
@@ -225,17 +245,7 @@ function startNewChat() {
               role={chat.role}
               content={chat.content}
             />
-          ))}
-          {loadingConversationId !== null && loadingConversationId === activeId && (
-            <div className="chat-message assistant">
-              <strong>Gemini:</strong>
-              <p className="typing-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
-              </p>
-            </div>
-          )}
+          ))}          
         </section>
 
         <div className="chat-input-area">

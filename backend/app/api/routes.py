@@ -1,4 +1,7 @@
 
+
+from fastapi.responses import StreamingResponse
+from app.db.session import SessionLocal
 from fastapi import APIRouter, Depends, HTTPException
 from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import select
@@ -243,4 +246,109 @@ def get_messages(
 
     return messages
 
+
+@router.post("/conversations/{conversation_id}/messages/stream")
+def stream_message(
+    conversation_id: int,
+    request: MessageCreate,
+    db: Session = Depends(get_db)
+):
+    conversation = db.get(Conversation, conversation_id)
+
+    if not conversation:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found"
+        )
+
+    # Save user message
+    user_message = Message(
+        conversation_id=conversation_id,
+        role="user",
+        content=request.content
+    )
+
+    db.add(user_message)
+    db.commit()
+    db.refresh(user_message)
+
+    # Retrieve previous messages
+    statement = (
+        select(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.id != user_message.id
+        )
+        .order_by(Message.created_at, Message.id)
+    )
+
+    previous_messages = db.scalars(statement).all()
+
+    history = []
+
+    for msg in previous_messages:
+        if msg.role == "user":
+            history.append(HumanMessage(content=msg.content))
+        elif msg.role == "assistant":
+            history.append(AIMessage(content=msg.content))
+
+    limited_history = limit_history(
+        history=history,
+        max_tokens=settings.MAX_HISTORY_TOKENS
+    )
+
+    is_first_message = (
+        conversation.title == "New Chat"
+        and len(previous_messages) == 0
+    )
+
+    def generate_stream():
+        full_response = ""
+
+        try:
+            for chunk in gemini_service.stream_generate(
+                prompt=request.content,
+                history=limited_history
+            ):
+                full_response += chunk
+                yield chunk
+
+        except Exception as error:
+            print("[ERROR] Gemini streaming failed:", repr(error))
+            return
+
+        # Save complete assistant response
+        with SessionLocal() as session:
+            assistant_message = Message(
+                conversation_id=conversation_id,
+                role="assistant",
+                content=full_response
+            )
+
+            session.add(assistant_message)
+            session.commit()
+
+        # Generate AI title after first message
+        if is_first_message:
+            try:
+                title = gemini_service.generate_title(
+                    request.content
+                )
+
+                with SessionLocal() as session:
+                    saved_conversation = session.get(
+                        Conversation, conversation_id
+                    )
+
+                    if saved_conversation:
+                        saved_conversation.title = title
+                        session.commit()
+
+            except Exception as error:
+                print("[ERROR] Title generation failed:", repr(error))
+
+    return StreamingResponse(
+        generate_stream(),
+        media_type="text/plain; charset=utf-8"
+    )
     

@@ -174,7 +174,7 @@ async function startNewChat() {
               content={chat.content}
             />
           ))}
-          {loadingConversationId === activeId && (
+          {loadingConversationId !== null && loadingConversationId === activeId && (
             <div className="chat-message assistant">
               <strong>Gemini:</strong>
               <p className="typing-indicator">

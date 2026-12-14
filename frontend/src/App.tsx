@@ -197,8 +197,9 @@ async function startNewChat() {
         />
 
         <section className="chat-messages" ref={messagesContainerRef}>
-          {messages.length === 0 && loadingConversationId !== activeId && (
-            <WelcomeScreen />
+          {messages.length === 0 &&
+            !(loadingConversationId !== null && loadingConversationId === activeId) && (
+              <WelcomeScreen />
           )}
           {messages.map((chat) => (
             <ChatMessage
@@ -207,7 +208,7 @@ async function startNewChat() {
               content={chat.content}
             />
           ))}
-          {loadingConversationId === activeId && (
+          {loadingConversationId !== null && loadingConversationId === activeId && (
             <div className="chat-message assistant">
               <strong>Gemini:</strong>
               <p className="typing-indicator">

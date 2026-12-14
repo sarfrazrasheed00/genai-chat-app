@@ -489,3 +489,91 @@ button {
   padding: 8px 12px;
   text-align: left;
 }
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.conversation-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-actions {
+  flex-shrink: 0;
+}
+
+.conversation-menu-btn {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.conversation-item:hover .conversation-menu-btn,
+.conversation-item.active .conversation-menu-btn,
+.conversation-menu-btn:focus-visible {
+  opacity: 1;
+}
+
+.conversation-menu-btn:hover {
+  color: #111827;
+}
+
+.conversation-actions {
+  position: relative;
+  flex-shrink: 0;
+}
+
+
+.conversation-dropdown {
+  position: fixed;
+  z-index: 1000;
+  width: 150px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.conversation-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #202123;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-dropdown button:hover {
+  background: #f3f4f6;
+}
+
+.conversation-dropdown .delete-option {
+  color: #dc2626;
+}
+
+
+.conversation-item:has(.conversation-dropdown) {
+  position: relative;
+  z-index: 10;
+}
+
+.conversation-item:has(.conversation-dropdown) .conversation-menu-btn {
+  opacity: 1;
+}
